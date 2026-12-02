@@ -240,7 +240,10 @@
     if (S.state !== 'play') return; if (e.code === 'KeyE') useEdge = true; if (e.code === 'KeyF') { P.flash = !P.flash; SND.click(); } if (e.code === 'KeyC' || e.code === 'ControlLeft') P.crouch = !P.crouch; if (e.code === 'Tab' || e.code === 'KeyM') { e.preventDefault(); toggleMap(); } if (e.code === 'KeyI') $('inv').classList.toggle('big'); if (e.code === 'Escape') togglePause(); });
   addEventListener('keyup', (e) => { K[e.code] = false; });
   renderer.domElement.addEventListener('click', () => { au(); if (S.state === 'play' && !isTouch && !lock) try { renderer.domElement.requestPointerLock(); } catch (e) { /* egal */ } });
+  const clk = document.createElement('div'); clk.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:12;background:rgba(0,0,0,.7);border:1px solid #8a949a;padding:12px 20px;font:18px Oswald,Arial;letter-spacing:2px;color:#e8e4dc;display:none;pointer-events:none'; clk.textContent = '🖱️ KLICKEN – Maus sperren (Shiftlock)'; document.body.appendChild(clk);
   document.addEventListener('pointerlockchange', () => { lock = document.pointerLockElement === renderer.domElement; });
+  addEventListener('mousedown', () => { if (S.state === 'play' && !isTouch && !lock) try { renderer.domElement.requestPointerLock(); } catch (e) { /* egal */ } });
+  setInterval(() => { clk.style.display = S.state === 'play' && !isTouch && !lock ? 'block' : 'none'; }, 250);
   addEventListener('mousemove', (e) => { if (!lock || S.state !== 'play') return; P.yaw -= e.movementX * .0022 * SV.set.sens; P.pitch = clamp(P.pitch - e.movementY * .0022 * SV.set.sens, -1.35, 1.35); });
   const TJ = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, TL = { id: null, x: 0, y: 0 };
   if (isTouch) { $('touch').classList.remove('hide'); const c = renderer.domElement;
