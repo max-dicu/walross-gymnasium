@@ -25,7 +25,7 @@
   // ================= Welt =================
   const B = WG.build(scene); WG.B = B;
   const moon = new T.DirectionalLight(0x9ab0d8, .75); moon.position.set(-40, 60, -80); moon.castShadow = true; Object.assign(moon.shadow.camera, { left: -80, right: 80, top: 60, bottom: -60, near: 1, far: 220 }); moon.shadow.bias = -.0005; moon.target.position.set(50, 0, 10); scene.add(moon); scene.add(moon.target);
-  scene.add(new T.HemisphereLight(0x4a5670, 0x0a0806, .2));
+  const hemi = new T.HemisphereLight(0x4a5670, 0x0a0806, .2); scene.add(hemi);
   const outL = B.outLamps.slice(0, 4).map((p) => { const l = new T.PointLight(0xffc88a, 2.4, 22, 1.5); l.position.copy(p); scene.add(l); return l; });
   // Lampen-Pool: echte Lichter nur an den nächsten eingeschalteten Röhren
   const POOL = []; for (let i = 0; i < 8; i++) { const l = new T.PointLight(0xdfeaff, 0, 9, 1.8); scene.add(l); POOL.push(l); }
@@ -277,9 +277,9 @@
   function cineText(t) { const el = $('cineTxt'); el.classList.remove('hide'); el.innerHTML = t; }
   function updateCine(dt) { const c = S.cine; c.t += dt; const t = c.t;
     if (c.kind === 'intro') { // durch den nebligen Wald auf die Schule zu, Schild, Silhouette im Fenster, Schwarz
-      MON.active = false; F.g.visible = t > 9 && t < 14.5; if (F.g.visible) { F.g.position.set(44, 2 * H, 14.7); F.g.rotation.y = 0; F.anim('idle', dt); }
+      MON.active = false; F.g.visible = t > 9 && t < 14.5; if (F.g.visible) { F.g.position.set(46, 2 * H, 15.1); F.g.rotation.y = 0; F.anim('idle', dt); }
       if (t < 9) { const u = ease(t / 9); camera.position.set(28 + Math.sin(t * .3) * 2, 2.2 + u * .6, lerp(95, 36, u)); camera.lookAt(28, 2.4, 20); if (t > 1) cineText('<small>Irgendwo tief im Wald von Waldbrück …</small>'); if (t > 5) cineText('<b>WALROSS GYMNASIUM</b><br><small>seit 1994 geschlossen</small>'); }
-      else if (t < 14.5) { const u = ease((t - 9) / 3); camera.position.set(lerp(28, 38, u), lerp(2.8, 6, u), lerp(36, 26, u)); camera.lookAt(44, 2 * H + 2, 15); cineText('<small>Etwas steht hinter den Fenstern.</small>'); for (const l of POOL) l.intensity = 0; if (t > 12.5 && !c.sc) { c.sc = 1; SND.growl(V(44, 2 * H + 2, 14)); } }
+      else if (t < 14.5) { const u = ease((t - 9) / 3); camera.position.set(lerp(28, 38, u), lerp(2.8, 6, u), lerp(36, 26, u)); camera.lookAt(46, 2 * H + 2, 15.5); cineText('<small>Etwas steht hinter den Fenstern.</small>'); for (const l of POOL) l.intensity = 0; if (t > 12.5 && !c.sc) { c.sc = 1; SND.growl(V(44, 2 * H + 2, 14)); } }
       else if (t < 17.5) { $('fade').style.opacity = 1; cineText('Du wachst auf.<br><small>Es ist Nacht. Die Schule ist verschlossen. Du bist nicht allein.</small>'); }
       else { $('fade').style.opacity = 0; F.g.visible = false; startPlay(); }
       return; }
@@ -326,8 +326,10 @@
     if (windG) windG.gain.value = lerp(windG.gain.value, (S.state === 'play' || S.state === 'cine' ? (P.y < .5 && !inA(P.x, P.z) && !inB(P.x, P.z) ? .12 : .035) : .02), .03);
     if (AC && AC.listener) { const L = AC.listener, f = V(0, 0, -1).applyQuaternion(camera.quaternion); if (L.positionX) { L.positionX.value = camera.position.x; L.positionY.value = camera.position.y; L.positionZ.value = camera.position.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } else { L.setPosition(camera.position.x, camera.position.y, camera.position.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }
     if (S.state === 'title') { const a = S.t * .05; camera.position.set(28 + Math.sin(a) * 12, 2.6 + Math.sin(a * 1.3) * .5, 37 + Math.cos(a) * 3); camera.lookAt(28, 4, 16); flash.intensity = 0; beam.material.uniforms.k.value = 0; handFL.visible = false; for (const l of POOL) l.intensity = 0; }
+    // Intro (und Trailer-Außenszenen) heller, im Spiel bleibt alles wie es ist
+    { const lit = S.lit != null ? S.lit : (S.state === 'cine' && S.cine && S.cine.kind === 'intro' ? 1 : 0); renderer.toneMappingExposure = .9 + lit * .8; moon.intensity = .75 + lit * .9; hemi.intensity = .2 + lit * .5; scene.fog.density = .024 - lit * .011; }
     if (grade) { grade.uniforms.time.value = S.t; grade.uniforms.fear.value = S.fear; grade.uniforms.hurt.value = S.hurt; S.hurt = Math.max(0, S.hurt - dt * .5); }
     composer.render(); }
   renderInv(); updateObj(); requestAnimationFrame(frame);
-  if (DEBUG) window.WGD = { S, SV, P, MON, B, F, N, scene, camera, startPlay, startIntro, give, applyQuality, monGo, caught, noise, checkMissions, useDoor, doInteract, nearestInteract, powerOn, roomBy };
+  if (DEBUG || window.__WGTR) window.WGD = { flash, beam, dust, handFL, moon, hemi, renderer, outL, POOL, SND, au, getAC: () => ({ AC, MV }), setDoor, S, SV, P, MON, B, F, N, scene, camera, startPlay, startIntro, give, applyQuality, monGo, caught, noise, checkMissions, useDoor, doInteract, nearestInteract, powerOn, roomBy };
 })();
