@@ -5,7 +5,7 @@
   const T = THREE, WG = window.WG, H = WG.H, $ = (id) => document.getElementById(id);
   const V = (x, y, z) => new T.Vector3(x, y, z), R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, pick = (a) => a[Math.floor(Math.random() * a.length)];
   const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-  const isTouch = matchMedia('(pointer:coarse)').matches, DEBUG = /debug/.test(location.search);
+  const isTouch = (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent))), DEBUG = /debug/.test(location.search);
   // ================= Speicherstand =================
   const KEY = 'walross-gym-v1';
   const fresh = () => ({ v: 1, m: 0, items: [], used: {}, doors: {}, flags: {}, seen: [], coll: [], pos: null, code: String(1000 + Math.floor(Math.random() * 9000)), fuse: [0, 1, 1, 0].map(() => (Math.random() < .5 ? 1 : 0)), combo: [1 + Math.floor(Math.random() * 9), Math.floor(Math.random() * 10), Math.floor(Math.random() * 10)], set: { q: 'auto', vol: .85, sens: 1 }, deaths: 0 });
@@ -283,7 +283,7 @@
       else if (t < 17.5) { $('fade').style.opacity = 1; cineText('Du wachst auf.<br><small>Es ist Nacht. Die Schule ist verschlossen. Du bist nicht allein.</small>'); }
       else { $('fade').style.opacity = 0; F.g.visible = false; startPlay(); }
       return; }
-    if (c.kind === 'caught') { const mp = V(MON.x, MON.y, MON.z); const face = V(MON.x, MON.y + 2.2, MON.z); F.g.visible = true; F.anim('attack', dt); const k = ease(t / .35); camera.position.lerp(face.clone().add(V(Math.sin(MON.yaw) * 1.1, -.2, Math.cos(MON.yaw) * 1.1)), k * .5); camera.lookAt(face.clone().add(V(0, -.4, 0))); S.hurt = Math.min(1, t * 2); void mp; if (t > 1.6) { $('fade').style.opacity = Math.min(1, (t - 1.6) * 2); } if (t > 2.3 && !c.shown) { c.shown = true; $('caughtTxt').classList.remove('hide'); $('fade').style.opacity = 0; S.hurt = 0; } return; }
+    if (c.kind === 'caught') { const mp = V(MON.x, MON.y, MON.z); const face = V(MON.x, MON.y + 2.2, MON.z); F.g.visible = true; F.anim('attack', dt); const k = ease(t / .35); camera.position.lerp(face.clone().add(V(Math.sin(MON.yaw) * 1.85, -.05, Math.cos(MON.yaw) * 1.85)), k * .5); camera.lookAt(face.clone().add(V(Math.sin(MON.yaw) * .55, -.3, Math.cos(MON.yaw) * .55))); S.hurt = Math.min(1, t * 2); void mp; if (t > 1.6) { $('fade').style.opacity = Math.min(1, (t - 1.6) * 2); } if (t > 2.3 && !c.shown) { c.shown = true; $('caughtTxt').classList.remove('hide'); $('fade').style.opacity = 0; S.hurt = 0; } return; }
     if (c.kind === 'end') { MON.active = true; camera.position.set(lerp(28, 22, ease(t / 8)), lerp(2, 5, ease(t / 8)), lerp(46, 56, ease(t / 8))); camera.lookAt(28, 4, 14); F.g.visible = true; F.g.position.set(28, 0, 18.5); F.g.rotation.y = 0; F.anim('idle', dt); if (t > 2) cineText('<b>DU BIST ENTKOMMEN</b><br><small>Die Fusion bleibt im Walross Gymnasium. Vorerst.</small>'); if (t > 7) cineText(`<b>DU BIST ENTKOMMEN</b><br><small>Gefundene Walross-Figuren: ${SV.coll.length} / ${COLL.length} · Erwischt: ${SV.deaths}×</small><br><br><small>MD Studios · Maxi D. Studio</small>`); if (t > 13 && !c.back) { c.back = true; $('endBtn').classList.remove('hide'); } } }
   $('endBtn').onclick = () => { SV = Object.assign(fresh(), { set: SV.set, coll: SV.coll }); save(); location.reload(); };
   // ================= Lampen =================
