@@ -87,13 +87,13 @@
       2: { s: [['Verlassene Klasse 1', 'verlassen'], ['Direktorbüro', 'direktor']], n: [['Treppenhaus 2', 'treppe2'], ['Verlassene Klasse 2', 'verlassen']] } };
     for (let f = 0; f < 3; f++) { const y = f * H;
       // ----- Altbau: Boden, Decke -----
-      const holeA = []; if (f === 1) holeA.push([.5, 2, 4.5, 12]); if (f === 2) holeA.push([56.6, 11.4, 62.4, 15.2]);
+      const holeA = []; if (f === 1) holeA.push([.5, 2, 4.5, 12]); if (f === 2) holeA.push([57.2, 11.4, 63.0, 15.2]);
       const slab = (x0, z0, x1, z1, mat) => { const pl = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), WG.mat(mat)); pl.rotation.x = -Math.PI / 2; pl.position.set((x0 + x1) / 2, y + .002, (z0 + z1) / 2); const t = pl.material.map; if (t) { const uv = pl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 4, uv.getY(i) * (z1 - z0) / 4); } pl.receiveShadow = true; root.add(pl); };
       const ceil = (x0, z0, x1, z1) => { const pl = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), WG.mat('decke')); pl.rotation.x = Math.PI / 2; pl.position.set((x0 + x1) / 2, y + H - .01, (z0 + z1) / 2); const uv = pl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 4, uv.getY(i) * (z1 - z0) / 4); root.add(pl); box(x1 - x0, .25, z1 - z0, 'beton', (x0 + x1) / 2, y + H + .12, (z0 + z1) / 2, { noShadow: f < 2 }); };
       // Boden mit Treppenloch
       const floorRect = (x0, z0, x1, z1, mat, holes) => { if (!holes.length) { slab(x0, z0, x1, z1, mat); return; } const [hx0, hz0, hx1, hz1] = holes[0]; slab(x0, z0, hx0, z1, mat); slab(hx1, z0, x1, z1, mat); slab(hx0, z0, hx1, hz0, mat); slab(hx0, hz1, hx1, z1, mat); };
       floorRect(0, 0, 64, 16, f === 0 ? 'linoleum' : 'linoleum', holeA); B.holes[f].push(...holeA.map(([a, b, c, d]) => ({ x0: a, z0: b, x1: c, z1: d })));
-      const ceilHoles = f === 0 ? [[.5, 2, 4.5, 12]] : f === 1 ? [[56.6, 11.4, 62.4, 15.2]] : []; if (ceilHoles.length) { const [hx0, hz0, hx1, hz1] = ceilHoles[0]; ceil(0, 0, hx0, 16); ceil(hx1, 0, 64, 16); ceil(hx0, 0, hx1, hz0); ceil(hx0, hz1, hx1, 16); } else ceil(0, 0, 64, 16);
+      const ceilHoles = f === 0 ? [[.5, 2, 4.5, 12]] : f === 1 ? [[57.2, 11.4, 63.0, 15.2]] : []; if (ceilHoles.length) { const [hx0, hz0, hx1, hz1] = ceilHoles[0]; ceil(0, 0, hx0, 16); ceil(hx1, 0, 64, 16); ceil(hx0, 0, hx1, hz0); ceil(hx0, hz1, hx1, 16); } else ceil(0, 0, 64, 16);
       // Außenwände A (Fassade) mit Fenstern
       const winHoles = (a0, a1, skip) => { const hs = []; for (let a = a0 + 2; a < a1 - 1; a += 4) { if (skip && skip(a)) continue; hs.push({ a: a - .9, b: a + .9, y0: 1.0, y1: 2.8 }); } return hs; };
       const frontHoles = winHoles(8, 56, (a) => f === 0 && a > 26 && a < 30); if (f === 0) frontHoles.push({ a: 26.8, b: 29.2, y0: 0, y1: 2.5 }); frontHoles.sort((p, q) => p.a - q.a);
@@ -150,13 +150,13 @@
       }
     };
     solidStairs('z', .5, 4.5, 2, 12, 0, 1, [1]);
-    solidStairs('x', 56.6, 62.4, 11.4, 15.2, 1, 1, [-1]);
+    solidStairs('x', 57.2, 63.0, 11.4, 15.2, 1, 1, [-1]);
     solidStairs('z', 99, 103, 3, 12, 0, 1, [-1]);
     solidStairs('x', 80.5, 88.5, 2.4, 4.6, 1, 1, [1]); box(8, 1, .05, 'metall', 84.5, 2 * H + .5, 4.6); col(80.5, 2 * H, 4.55, 88.5, 2 * H + 1.1, 4.65);
     // Geländer an den Treppenlöchern (oben)
     const railBox = (x0, z0, x1, z1, y) => { box(Math.max(.05, x1 - x0), .06, Math.max(.05, z1 - z0), 'metall', (x0 + x1) / 2, y + 1, (z0 + z1) / 2, { noShadow: true }); const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / .9)); for (let k = 0; k <= n; k++) box(.04, 1, .04, 'metall', x0 + (x1 - x0) * k / n, y + .5, z0 + (z1 - z0) * k / n, { noShadow: true }); col(x0 - .06, y, z0 - .06, x1 + .06, y + 1.1, z1 + .06, 'rail'); };
     railBox(4.55, 2, 4.55, 12, H); railBox(.5, 1.95, 4.55, 1.95, H);
-    railBox(56.6, 11.35, 62.4, 11.35, 2 * H); railBox(56.55, 11.4, 56.55, 15.2, 2 * H); railBox(56.6, 15.25, 62.4, 15.25, 2 * H);
+    railBox(57.2, 11.35, 63.0, 11.35, 2 * H); railBox(57.15, 11.4, 57.15, 15.2, 2 * H); railBox(57.2, 15.25, 63.0, 15.25, 2 * H);
     railBox(98.95, 3, 98.95, 12, H); railBox(99, 2.95, 103, 2.95, H);
     // ----- Glasgang (1. OG): x 64…80, z 6…10 – große Fenster rundherum -----
     { const y = H; const fl = new T.Mesh(new T.PlaneGeometry(16, 4), WG.mat('linoleum')); fl.rotation.x = -Math.PI / 2; fl.position.set(72, y + .002, 8); fl.receiveShadow = true; root.add(fl); box(16, .3, 4.4, 'beton', 72, y - .15, 8); box(16, .25, 4.4, 'beton', 72, y + 3 + .12, 8);
