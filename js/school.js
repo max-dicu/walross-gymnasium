@@ -56,10 +56,10 @@
     const leaf = box(w, hh, .06, o.mat || 'tuer', w / 2, hh / 2, 0, { par: piv }); void leaf; box(.04, .12, .12, 'metall', w - .12, 1.0, .06, { par: piv }); box(.04, .12, .12, 'metall', w - .12, 1.0, -.06, { par: piv }); if (o.window) box(.4, .5, .065, 'glas', w / 2, 1.6, 0, { par: piv, noShadow: true });
     if (o.sign) { const c2 = cv(256, 64, (q, W2, H2) => { q.fillStyle = '#e8e0c8'; q.fillRect(0, 0, W2, H2); q.strokeStyle = '#3a2a1a'; q.lineWidth = 3; q.strokeRect(2, 2, W2 - 4, H2 - 4); q.fillStyle = '#1a1a1a'; q.font = 'bold 26px Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(o.sign, W2 / 2, H2 / 2 + 1); }); const t = new T.CanvasTexture(c2); t.encoding = T.sRGBEncoding; const pl = new T.Mesh(new T.PlaneGeometry(.8, .2), new T.MeshStandardMaterial({ map: t, roughness: .7 })); pl.position.set(w / 2, hh + .2, .13 * (o.signSide || 1)); if ((o.signSide || 1) < 0) pl.rotation.y = Math.PI; g.add(pl); }
     for (const s of [0, w]) box(.08, hh + .08, .2, 'holz', s, (hh + .08) / 2, 0, { par: g }); box(w + .16, .08, .2, 'holz', w / 2, hh + .04, 0, { par: g });
-    const D = { axis, c, a, y, w, g, piv, ang: 0, target: 0, state: o.state || 'closed', key: o.key, name: o.sign || o.name || 'Tür', id: o.id, floor: Math.round(y / H), coll: null, wing: o.wing };
+    const D = { sw: o.swing || -1, axis, c, a, y, w, g, piv, ang: 0, target: 0, state: o.state || 'closed', key: o.key, name: o.sign || o.name || 'Tür', id: o.id, floor: Math.round(y / H), coll: null, wing: o.wing };
     D.cx = axis === 'x' ? a : c; D.cz = axis === 'x' ? c : a;
     D.coll = axis === 'x' ? col(a - w / 2, y, c - .08, a + w / 2, y + hh, c + .08, 'door') : col(c - .08, y, a - w / 2, c + .08, y + hh, a + w / 2, 'door'); D.coll.door = D;
-    B.doors.push(D); if (o.state === 'open') { D.target = D.ang = 1.5; piv.rotation.y = -1.5; D.coll.off = true; } return D; }
+    B.doors.push(D); if (o.state === 'open') { D.target = D.ang = 1.5; piv.rotation.y = D.sw * 1.5; D.coll.off = true; } return D; }
   WG.doorAt = doorAt;
   // Neonröhre (an/aus/flackern) – Lichtquellen werden dynamisch den nächsten Lampen zugewiesen
   function lamp(x, y, z, o) { const g = box(1.3, .06, .2, o && o.off ? 'lampeAus' : 'lampe', x, y - .05, z, { noShadow: true }); box(1.4, .04, .26, 'metall', x, y - .015, z, { noShadow: true }); const L = { x, y: y - .25, z, mesh: g, on: !(o && o.off), flick: o && o.flick ? Math.random() * 10 : 0, power: o && o.power !== undefined ? o.power : 'main', emerg: o && o.emerg }; B.lamps.push(L); return L; }
@@ -87,13 +87,13 @@
       2: { s: [['Verlassene Klasse 1', 'verlassen'], ['Direktorbüro', 'direktor']], n: [['Treppenhaus 2', 'treppe2'], ['Verlassene Klasse 2', 'verlassen']] } };
     for (let f = 0; f < 3; f++) { const y = f * H;
       // ----- Altbau: Boden, Decke -----
-      const holeA = []; if (f === 1) holeA.push([.5, 2, 4.5, 12]); if (f === 2) holeA.push([59.5, 2, 63.5, 12]);
+      const holeA = []; if (f === 1) holeA.push([.5, 2, 4.5, 12]); if (f === 2) holeA.push([56.6, 11.4, 62.4, 15.2]);
       const slab = (x0, z0, x1, z1, mat) => { const pl = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), WG.mat(mat)); pl.rotation.x = -Math.PI / 2; pl.position.set((x0 + x1) / 2, y + .002, (z0 + z1) / 2); const t = pl.material.map; if (t) { const uv = pl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 4, uv.getY(i) * (z1 - z0) / 4); } pl.receiveShadow = true; root.add(pl); };
       const ceil = (x0, z0, x1, z1) => { const pl = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), WG.mat('decke')); pl.rotation.x = Math.PI / 2; pl.position.set((x0 + x1) / 2, y + H - .01, (z0 + z1) / 2); const uv = pl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 4, uv.getY(i) * (z1 - z0) / 4); root.add(pl); box(x1 - x0, .25, z1 - z0, 'beton', (x0 + x1) / 2, y + H + .12, (z0 + z1) / 2, { noShadow: f < 2 }); };
       // Boden mit Treppenloch
       const floorRect = (x0, z0, x1, z1, mat, holes) => { if (!holes.length) { slab(x0, z0, x1, z1, mat); return; } const [hx0, hz0, hx1, hz1] = holes[0]; slab(x0, z0, hx0, z1, mat); slab(hx1, z0, x1, z1, mat); slab(hx0, z0, hx1, hz0, mat); slab(hx0, hz1, hx1, z1, mat); };
       floorRect(0, 0, 64, 16, f === 0 ? 'linoleum' : 'linoleum', holeA); B.holes[f].push(...holeA.map(([a, b, c, d]) => ({ x0: a, z0: b, x1: c, z1: d })));
-      const ceilHoles = f === 0 ? [[.5, 2, 4.5, 12]] : f === 1 ? [[59.5, 2, 63.5, 12]] : []; if (ceilHoles.length) { const [hx0, hz0, hx1, hz1] = ceilHoles[0]; ceil(0, 0, hx0, 16); ceil(hx1, 0, 64, 16); ceil(hx0, 0, hx1, hz0); ceil(hx0, hz1, hx1, 16); } else ceil(0, 0, 64, 16);
+      const ceilHoles = f === 0 ? [[.5, 2, 4.5, 12]] : f === 1 ? [[56.6, 11.4, 62.4, 15.2]] : []; if (ceilHoles.length) { const [hx0, hz0, hx1, hz1] = ceilHoles[0]; ceil(0, 0, hx0, 16); ceil(hx1, 0, 64, 16); ceil(hx0, 0, hx1, hz0); ceil(hx0, hz1, hx1, 16); } else ceil(0, 0, 64, 16);
       // Außenwände A (Fassade) mit Fenstern
       const winHoles = (a0, a1, skip) => { const hs = []; for (let a = a0 + 2; a < a1 - 1; a += 4) { if (skip && skip(a)) continue; hs.push({ a: a - .9, b: a + .9, y0: 1.0, y1: 2.8 }); } return hs; };
       const frontHoles = winHoles(8, 56, (a) => f === 0 && a > 26 && a < 30); if (f === 0) frontHoles.push({ a: 26.8, b: 29.2, y0: 0, y1: 2.5 }); frontHoles.sort((p, q) => p.a - q.a);
@@ -108,7 +108,7 @@
         // Wandfarbe unten (Sockel) im Flur
         box(48, 1.1, .02, 'wandUnten', 32, y + .55, zWall + (zIn > zWall ? -.11 : .11), { noShadow: true, uv: [12, 1] });
         for (let i = 0; i < doors.length; i++) { const d = doors[i]; const room = { name: d.name, type: d.type, floor: f, wing: 'A', x0: d.x0, x1: d.x1, z0: Math.min(zWall, zIn), z1: Math.max(zWall, zIn), door: null }; const st = { klasse: 'closed', verlassen: 'closed', zu: 'locked', rezeption: 'locked', haus: 'locked', archiv: 'locked', geheim: 'locked', dachboden: 'closed', lehrer: 'closed' }[d.type] || 'closed';
-          room.door = doorAt('x', zWall, d.dx, y, { sign: d.name, signSide: signSide, window: d.type === 'klasse', state: st, id: 'A' + f + '_' + d.name, key: { rezeption: 'rezeptionsschluessel', haus: 'hausmeisterschluessel', archiv: 'saeure', zu: 'nie', geheim: 'nie' }[d.type] }); B.rooms.push(room);
+          room.door = doorAt('x', zWall, d.dx, y, { swing: zIn < zWall ? 1 : -1, sign: d.name, signSide: signSide, window: d.type === 'klasse', state: st, id: 'A' + f + '_' + d.name, key: { rezeption: 'rezeptionsschluessel', haus: 'hausmeisterschluessel', archiv: 'saeure', zu: 'nie', geheim: 'nie' }[d.type] }); B.rooms.push(room);
           // Trennwände zwischen Räumen
           if (i < doors.length - 1) wall('z', d.x1, Math.min(zWall, zIn), Math.max(zWall, zIn), y, H, .2, 'wand', []); } };
       sideRooms(A[f].s, 10, 16, -1); sideRooms(A[f].n, 6, 0, 1);
@@ -125,22 +125,39 @@
       wall('x', 14, 80, 104, yb, H, .3, 'wand', bWin(80, 98)); wall('x', 2, 80, 104, yb, H, .3, 'wand', bWin(80, 89).concat(f === 0 ? bnH.concat(bWin(93, 98)) : bWin(89, 98)).sort((p, q) => p.a - q.a)); wall('z', 80, 2, 14, yb, H, .3, 'wand', bfH); wall('z', 104, 2, 14, yb, H, .3, 'wand', []);
       for (const hl of bWin(80, 98)) windowAt('x', 14, (hl.a + hl.b) / 2, yb + 1, 1.8, 1.8, 1);
       wall('x', 14.18, 79.8, 104.2, yb, H, .06, 'fassade', bWin(80, 98), { noCol: true }); wall('x', 1.82, 79.8, 104.2, yb, H, .06, 'fassade', bWin(80, 89).concat(f === 0 ? bnH.concat(bWin(93, 98)) : bWin(89, 98)).sort((p, q) => p.a - q.a), { noCol: true }); wall('z', 104.18, 2, 14, yb, H, .06, 'fassade', [], { noCol: true }); wall('z', 79.82, 2, 14, yb, H, .06, 'fassade', bfH, { noCol: true });
-      const bRooms = (list, zWall, zIn, signSide) => { const holes = []; list.forEach(([name, type], i) => { const x0 = BX[i], x1 = BX[i + 1]; const dx = x0 + 1.4; holes.push({ a: dx - .55, b: dx + .55, y0: 0, y1: 2.2 }); const room = { name, type, floor: f, wing: 'B', x0, x1, z0: Math.min(zWall, zIn), z1: Math.max(zWall, zIn) }; room.door = doorAt('x', zWall, dx, yb, { sign: name, signSide, state: type === 'direktor' ? 'locked' : 'closed', id: 'B' + f + '_' + name, key: { direktor: 'kombi' }[type] }); B.rooms.push(room); if (i === 0) wall('z', x1, Math.min(zWall, zIn), Math.max(zWall, zIn), yb, H, .2, 'wand', []); }); wall('x', zWall, 80, 98, yb, H, .2, 'wand', holes); };
+      const bRooms = (list, zWall, zIn, signSide) => { const holes = []; list.forEach(([name, type], i) => { const x0 = BX[i], x1 = BX[i + 1]; const dx = x0 + 1.4; holes.push({ a: dx - .55, b: dx + .55, y0: 0, y1: 2.2 }); const room = { name, type, floor: f, wing: 'B', x0, x1, z0: Math.min(zWall, zIn), z1: Math.max(zWall, zIn) }; room.door = doorAt('x', zWall, dx, yb, { swing: zIn < zWall ? 1 : -1, sign: name, signSide, state: type === 'direktor' ? 'locked' : 'closed', id: 'B' + f + '_' + name, key: { direktor: 'kombi' }[type] }); B.rooms.push(room); if (i === 0) wall('z', x1, Math.min(zWall, zIn), Math.max(zWall, zIn), yb, H, .2, 'wand', []); }); wall('x', zWall, 80, 98, yb, H, .2, 'wand', holes); };
       bRooms(Bw[f].s, 10, 14, -1); bRooms(Bw[f].n, 6, 2, 1); wall('z', 98, 2, 14, yb, H, .2, 'wand', [{ a: 6, b: 10, y0: 0, y1: H }]);
       B.rooms.push({ name: 'Flur Neubau', type: 'flur', floor: f, wing: 'B', x0: 80, x1: 98, z0: 6, z1: 10 }, { name: 'Treppenhaus Neubau', type: 'treppe', floor: f, wing: 'B', x0: 98, x1: 104, z0: 2, z1: 14 });
       for (let x = 82; x < 98; x += 5) lamp(x, yb + H, 8, { flick: Math.random() < .4, off: f === 2 }); lamp(101, yb + H, 8);
     }
-    // ----- Treppen (Rampen mit Stufen-Optik) -----
-    const stairsX = (x0, x1, z0, z1, f, dir) => { const y0 = f * H, n = 20; for (let i = 0; i < n; i++) { const xA = x0 + (x1 - x0) * i / n; const hh = H * (i + 1) / n; box((x1 - x0) / n + .02, .06, z1 - z0, 'beton', xA + (x1 - x0) / n / 2, y0 + hh - .03, (z0 + z1) / 2, {}); box(.04, hh, z1 - z0, 'beton', xA + (x1 - x0) / n, y0 + hh / 2, (z0 + z1) / 2, { noShadow: true }); } B.ramps.push({ axis: 'x', x0, x1, z0, z1, y0, y1: y0 + H, dir: 1 }); col(x0, y0 + 1.5, z1 + .05, x1, y0 + H + 1.2, z1 + .15); };
-    const stairs = (x0, x1, z0, z1, f, dir) => { // steigt entlang z (dir +1: von z0 nach z1)
-      const y0 = f * H, n = 20; for (let i = 0; i < n; i++) { const zA = dir > 0 ? z0 + (z1 - z0) * i / n : z1 - (z1 - z0) * i / n; const hh = H * (i + 1) / n; box(x1 - x0, .06, Math.abs(z1 - z0) / n + .02, 'beton', (x0 + x1) / 2, y0 + hh - .03, zA + (dir > 0 ? 1 : -1) * (z1 - z0) / n / 2, {}); box(x1 - x0, hh, .04, 'beton', (x0 + x1) / 2, y0 + hh / 2, zA + (dir > 0 ? 1 : -1) * (z1 - z0) / n, { noShadow: true }); }
-      B.ramps.push({ x0, x1, z0, z1, y0, y1: y0 + H, dir }); // Geländer
-      for (const x of [x0 - .05, x1 + .05]) { const len = Math.hypot(z1 - z0, H); const r = box(.05, .05, len, 'metall', x, y0 + H / 2 + 1, (z0 + z1) / 2); r.rotation.x = -Math.atan2(H, z1 - z0) * dir; }
-      col(x0 - .15, y0 + 1.5, z0, x0 - .05, y0 + H + 1.2, z1); };
-    stairs(.5, 4.5, 2, 12, 0, 1); stairs(59.5, 63.5, 2, 12, 1, 1); stairs(99, 103, 3, 12, 0, 1); stairsX(80.5, 88.5, 2.4, 4.6, 1, 1); box(8, 1, .05, 'metall', 84.5, 2 * H + .5, 4.6); col(80.5, 2 * H, 4.55, 88.5, 2 * H + 1.1, 4.65);
-    // Lochkanten-Geländer
-    for (const [x0, z0, x1, z1, y] of [[.5, 12, 4.5, 12, H], [59.5, 12, 63.5, 12, 2 * H], [99, 12, 103, 12, H]]) { box(x1 - x0, 1, .05, 'metall', (x0 + x1) / 2, y + .5, z1); }
-    col(4.5, H, 2, 4.7, H + 1.1, 12); col(59.3, 2 * H, 2, 59.5, 2 * H + 1.1, 12); col(98.8, H, 3, 99, H + 1.1, 12);
+    // ----- Treppen: massive Stufen (von der Seite sieht man ein echtes Treppenprofil), Wangen + Handlauf -----
+    // axis 'z': steigt entlang z (dir +1 von z0 nach z1); axis 'x': steigt entlang +x
+    const solidStairs = (axis, x0, x1, z0, z1, f, dir, rails) => {
+      const y0 = f * H, n = 20, len = axis === 'x' ? x1 - x0 : z1 - z0, st = len / n;
+      for (let i = 0; i < n; i++) {
+        const hh = H * (i + 1) / n, a = axis === 'x' ? x0 + st * i : dir > 0 ? z0 + st * i : z1 - st * (i + 1);
+        if (axis === 'x') { box(st + .01, hh, z1 - z0, 'beton', a + st / 2, y0 + hh / 2, (z0 + z1) / 2, { uv: [1, hh / 2] }); box(st + .02, .04, z1 - z0 + .02, 'metall', a + st / 2, y0 + hh + .01, (z0 + z1) / 2, { noShadow: true }); }
+        else { box(x1 - x0, hh, st + .01, 'beton', (x0 + x1) / 2, y0 + hh / 2, a + st / 2, { uv: [1, hh / 2] }); box(x1 - x0 + .02, .04, st + .02, 'metall', (x0 + x1) / 2, y0 + hh + .01, a + (dir > 0 ? st * .93 : st * .07), { noShadow: true }); }
+        // unter der Treppe kann man nicht durchlaufen
+        if (hh > .7) { if (axis === 'x') col(a, y0, z0, a + st, y0 + hh - .45, z1, 'stair'); else col(x0, y0, a, x1, y0 + hh - .45, a + st, 'stair'); }
+      }
+      B.ramps.push(axis === 'x' ? { axis: 'x', x0, x1, z0, z1, y0, y1: y0 + H, dir: 1 } : { x0, x1, z0, z1, y0, y1: y0 + H, dir });
+      // Handlauf auf den offenen Seiten
+      for (const side of rails || []) {
+        const ang = Math.atan2(H, len);
+        if (axis === 'x') { const z = side < 0 ? z0 - .04 : z1 + .04; const r = box(Math.hypot(len, H), .06, .06, 'metall', (x0 + x1) / 2, y0 + H / 2 + .95, z, { noShadow: true }); r.rotation.z = ang; for (let k = 1; k < 6; k++) { const xx = x0 + len * k / 6, yy = y0 + H * k / 6; box(.04, .95, .04, 'metall', xx, yy + .47, z, { noShadow: true }); } col(x0 + .3, y0 + .5, z - .06, x1, y0 + H + 1.1, z + .06, 'rail'); }
+        else { const x = side < 0 ? x0 - .04 : x1 + .04; const r = box(.06, .06, Math.hypot(len, H), 'metall', x, y0 + H / 2 + .95, (z0 + z1) / 2, { noShadow: true }); r.rotation.x = -ang * dir; for (let k = 1; k < 6; k++) { const zz = dir > 0 ? z0 + len * k / 6 : z1 - len * k / 6, yy = y0 + H * k / 6; box(.04, .95, .04, 'metall', x, yy + .47, zz, { noShadow: true }); } col(x - .06, y0 + .5, z0, x + .06, y0 + H + 1.1, z1, 'rail'); }
+      }
+    };
+    solidStairs('z', .5, 4.5, 2, 12, 0, 1, [1]);
+    solidStairs('x', 56.6, 62.4, 11.4, 15.2, 1, 1, [-1]);
+    solidStairs('z', 99, 103, 3, 12, 0, 1, [-1]);
+    solidStairs('x', 80.5, 88.5, 2.4, 4.6, 1, 1, [1]); box(8, 1, .05, 'metall', 84.5, 2 * H + .5, 4.6); col(80.5, 2 * H, 4.55, 88.5, 2 * H + 1.1, 4.65);
+    // Geländer an den Treppenlöchern (oben)
+    const railBox = (x0, z0, x1, z1, y) => { box(Math.max(.05, x1 - x0), .06, Math.max(.05, z1 - z0), 'metall', (x0 + x1) / 2, y + 1, (z0 + z1) / 2, { noShadow: true }); const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / .9)); for (let k = 0; k <= n; k++) box(.04, 1, .04, 'metall', x0 + (x1 - x0) * k / n, y + .5, z0 + (z1 - z0) * k / n, { noShadow: true }); col(x0 - .06, y, z0 - .06, x1 + .06, y + 1.1, z1 + .06, 'rail'); };
+    railBox(4.55, 2, 4.55, 12, H); railBox(.5, 1.95, 4.55, 1.95, H);
+    railBox(56.6, 11.35, 62.4, 11.35, 2 * H); railBox(56.55, 11.4, 56.55, 15.2, 2 * H); railBox(56.6, 15.25, 62.4, 15.25, 2 * H);
+    railBox(98.95, 3, 98.95, 12, H); railBox(99, 2.95, 103, 2.95, H);
     // ----- Glasgang (1. OG): x 64…80, z 6…10 – große Fenster rundherum -----
     { const y = H; const fl = new T.Mesh(new T.PlaneGeometry(16, 4), WG.mat('linoleum')); fl.rotation.x = -Math.PI / 2; fl.position.set(72, y + .002, 8); fl.receiveShadow = true; root.add(fl); box(16, .3, 4.4, 'beton', 72, y - .15, 8); box(16, .25, 4.4, 'beton', 72, y + 3 + .12, 8);
       for (const z of [6, 10]) { box(16, .6, .2, 'beton', 72, y + .3, z); col(64, y, z - .1, 80, y + 3, z + .1); const gl = box(16, 2.4, .05, 'glas', 72, y + 1.8, z, { noShadow: true }); gl.renderOrder = 2; for (let x = 64; x <= 80; x += 2) box(.12, 2.4, .12, 'metall', x, y + 1.8, z); }

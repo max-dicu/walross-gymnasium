@@ -45,8 +45,8 @@
     composer = new T.EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(w, h); composer.addPass(new T.RenderPass(scene, camera));
     if (Q.ssao && T.SSAOPass) { const s = new T.SSAOPass(scene, camera, w, h); s.kernelRadius = .4; s.minDistance = .0006; s.maxDistance = .05; composer.addPass(s); }
     if (Q.bloom && T.UnrealBloomPass) composer.addPass(new T.UnrealBloomPass(new T.Vector2(w / 2, h / 2), .45, .6, .7));
-    grade = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 }, fear: { value: 0 }, hurt: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform sampler2D tDiffuse; uniform float time, fear, hurt; varying vec2 vUv; float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); } void main(){ vec2 uv = vUv; float ca = .0012 + fear * .006; vec3 c = vec3(texture2D(tDiffuse, uv + vec2(ca,0.)).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - vec2(ca,0.)).b); float l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, .62 - fear * .3); c *= vec3(.92, 1.0, .98); c = pow(c, vec3(1.06)); vec2 q = uv - .5; c *= 1. - dot(q,q) * (1.25 + fear * 1.6); c += (hs(uv * 900. + fract(time) * 80.) - .5) * .045; c = mix(c, vec3(c.r * 1.4 + .1, c.g * .3, c.b * .3), hurt); gl_FragColor = vec4(c, 1.); }' }); composer.addPass(grade);
+    grade = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 }, fear: { value: 0 }, hurt: { value: 0 }, near: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform sampler2D tDiffuse; uniform float time, fear, hurt, near; varying vec2 vUv; float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); } vec3 smp(vec2 u, float ca){ return vec3(texture2D(tDiffuse, u + vec2(ca,0.)).r, texture2D(tDiffuse, u).g, texture2D(tDiffuse, u - vec2(ca,0.)).b); } void main(){ vec2 uv = vUv; float n2 = near * near; uv += vec2(sin(uv.y * 23. + time * 3.1), cos(uv.x * 19. + time * 2.7)) * .006 * n2; if (near > .75 && hs(vec2(floor(time * 14.), floor(uv.y * 40.))) > .93) uv.x += (hs(vec2(time, uv.y)) - .5) * .05 * near; float ca = .0012 + fear * .006 + n2 * .012; float br = n2 * .009; vec3 c = smp(uv, ca) * .4 + (smp(uv + vec2(br, 0.), ca) + smp(uv - vec2(br, 0.), ca) + smp(uv + vec2(0., br), ca) + smp(uv - vec2(0., br), ca)) * .15; float l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, .62 - fear * .3); c *= vec3(.92, 1.0, .98); c = pow(c, vec3(1.06)); vec2 q = uv - .5; c *= 1. - dot(q,q) * (1.25 + fear * 1.6 + n2 * 4.5); float l2 = dot(c, vec3(.299,.587,.114)); c = mix(c, vec3(l2 * 1.5 + .04, l2 * .14, l2 * .1), near * .85); c *= 1. - n2 * (.25 + .2 * sin(time * 9.)); c += (hs(uv * 900. + fract(time) * 80.) - .5) * (.045 + n2 * .32); if (near > .9 && hs(vec2(floor(time * 9.), 1.)) > .85) c *= .25; c = mix(c, vec3(c.r * 1.4 + .1, c.g * .3, c.b * .3), hurt); gl_FragColor = vec4(c, 1.); }' }); composer.addPass(grade);
     if (!rt.isWebGLMultisampleRenderTarget && T.FXAAShader) { const fx = new T.ShaderPass(T.FXAAShader); fx.uniforms.resolution.value.set(1 / w, 1 / h); composer.addPass(fx); }
     if ($('qInfo')) $('qInfo').textContent = QNAME[lv] + (lv === 'cine' ? ` · ${w}×${h}` : ''); }
   qLevel = SV.set.q === 'auto' ? 'medium' : SV.set.q; applyQuality(qLevel);
@@ -97,7 +97,7 @@
   // Zeichnungen mit Ziffern (Mission 6): Verlassene Klasse 1, Treppenhaus 2 (2. OG), Verlassene Klasse 2
   { const spots = [['B2', 'Verlassene Klasse 1'], ['B2', 'Treppenhaus 2'], ['B2', 'Verlassene Klasse 2']]; spots.forEach(([c, n], i) => { const r = roomBy(c, n); if (!r) return; const x = r.x0 + 2 + i, z = r.z0 >= 10 ? r.z1 - .14 : r.z0 + .14, y = r.floor * H + 1.6; WG.drawing(x, y, z, r.z0 >= 10 ? Math.PI : 0, 'monster', `${i + 1}.  ${SV.combo[i]}`); B.interact.push({ x, y, z: z + (r.z0 >= 10 ? -.5 : .5), r: 1.3, kind: 'draw', name: 'Kinderzeichnung', idx: i }); }); }
   // Sammelfiguren (Walross-Figuren) an versteckten Orten
-  const COLL = [[30, 0, 14.6], [62, 2 * H, 14], [100, H, 13], [5, H + .9, 15], [90, 2 * H, 4], [73, H, 9.4], [14, 2 * H, .6]];
+  const COLL = [[30, 0, 14.6], [63.3, 2 * H, 13.5], [100, H, 13], [5, H + .9, 15], [90, 2 * H, 4], [73, H, 9.4], [14, 2 * H, .6]];
   const collMeshes = COLL.map((p, i) => { if (SV.coll.includes(i)) return null; const g = new T.Group(); g.position.set(p[0], p[1] + .1, p[2]); const b = new T.Mesh(new T.SphereGeometry(.12, 14, 10), new T.MeshStandardMaterial({ color: 0x8a6a5a, roughness: .5, emissive: 0x1a1008 })); b.scale.set(1, .8, 1.3); g.add(b); for (const s of [-1, 1]) { const t = new T.Mesh(new T.ConeGeometry(.015, .12, 6), new T.MeshStandardMaterial({ color: 0xfff8e0 })); t.position.set(s * .04, -.03, .14); t.rotation.x = Math.PI; g.add(t); } WG.root.add(g); B.interact.push({ x: p[0], y: p[1] + .2, z: p[2], r: 1.2, kind: 'coll', name: 'Walross-Figur', idx: i, g }); return g; });
   // Missionen
   const MIS = [
@@ -114,7 +114,7 @@
   // ================= Türen =================
   function setDoor(D, open) { D.target = open ? 1.55 : 0; D.coll.off = open; SV.doors[D.id] = open ? 'open' : 'closed'; SND.door(V(D.cx, D.y + 1, D.cz)); noise(V(D.cx, D.y, D.cz), 7); }
   function unlock(D, how) { D.state = 'closed'; SV.doors[D.id] = 'unlocked'; SND.lock(V(D.cx, D.y + 1, D.cz)); toast('🔓 ' + D.name + ' ist offen' + (how ? ' – ' + how : '')); setDoor(D, true); save(); }
-  for (const D of B.doors) { const st = SV.doors[D.id]; if (st === 'open' || st === 'unlocked') { D.state = 'closed'; if (st === 'open') { D.target = D.ang = 1.55; D.coll.off = true; D.piv.rotation.y = -1.55; } } }
+  for (const D of B.doors) { const st = SV.doors[D.id]; if (st === 'open' || st === 'unlocked') { D.state = 'closed'; if (st === 'open') { D.target = D.ang = 1.55; D.coll.off = true; D.piv.rotation.y = (D.sw || -1) * 1.55; } } }
   if (SV.flags.chain && B.chain) B.chain.visible = false;
   function useDoor(D) { if (D.state === 'locked') { const k = D.key;
       if (k === 'code') { openKeypad(D); return; } if (k === 'sicherung') { toast('🔌 Kein Strom – der Stromkasten daneben braucht eine Sicherung.', 3); return; } if (k === 'kombi') { openCombo(D); return; }
@@ -182,7 +182,7 @@
   for (const r of B.rooms) { if (!r.door) continue; const D = r.door; const out = addN(D.cx, D.y, D.cz + (r.z0 >= 10 ? -.9 : .9)), inn = addN(D.cx, D.y, D.cz + (r.z0 >= 10 ? 1 : -1)), cen = addN((r.x0 + r.x1) / 2, D.y, (r.z0 + r.z1) / 2); link(out, inn, D); link(inn, cen); const cn = nearest(D.cx, D.y, 8, (n) => n.tag === undefined && n.e.length && Math.abs(n.y - D.y) < .5 && Math.abs(n.z - 8) < .1); link(out, cn); r.node = cen; }
   // Treppen
   const stairLink = (bx, by, bz, tx, ty, tz, from, to) => { const b = addN(bx, by, bz), m = addN((bx + tx) / 2, (by + ty) / 2, (bz + tz) / 2), t = addN(tx, ty, tz); link(b, m); link(m, t); link(b, from); link(t, to); };
-  stairLink(2.5, 0, 1.0, 2.5, H, 13.2, nearest(6, 0, 8), nearest(6, H, 8)); stairLink(61.5, H, 1.0, 61.5, 2 * H, 13.2, nearest(58, H, 8), nearest(58, 2 * H, 8)); stairLink(101, 0, 2.6, 101, H, 13.2, nearest(100, 0, 8), nearest(100, H, 8));
+  stairLink(2.5, 0, 1.0, 2.5, H, 13.2, nearest(6, 0, 8), nearest(6, H, 8)); { const up = addN(63.2, 2 * H, 9.5); link(up, nearest(58, 2 * H, 8)); stairLink(56.2, H, 13.3, 63.2, 2 * H, 13.3, nearest(58, H, 8), up); } stairLink(101, 0, 2.6, 101, H, 13.2, nearest(100, 0, 8), nearest(100, H, 8));
   { const r1 = B.rooms.find((r) => r.wing === 'B' && r.floor === 1 && r.type === 'treppe2'), r2 = B.rooms.find((r) => r.wing === 'B' && r.floor === 2 && r.type === 'treppe2'); const b = addN(80.3, H, 3.5), m = addN(84.5, 1.5 * H, 3.5), t = addN(88.8, 2 * H, 3.5), t2 = addN(88.8, 2 * H, 5.3), t3 = addN(82, 2 * H, 5.3); link(b, m); link(m, t); link(t, t2); link(t2, t3); if (r1) link(b, r1.node); if (r2) link(t3, r2.node); }
   // Glasgang
   { const a = addN(63, H, 8), m = addN(72, H, 8), b = addN(81, H, 8); link(a, nearest(58, H, 8)); link(a, m, B.passA); link(m, b, B.passB); link(b, corr.B1[0]); }
@@ -196,7 +196,7 @@
   // Horror-Regisseur: Spannung steuert Nähe, Pausen, Schein-Auftritte
   const DIR = { tension: 0, lull: 0, teaseT: 20, soundT: 12 };
   function aggression() { return SV.m >= 5 ? 1.35 : SV.m >= 3 ? 1.15 : 1; }
-  function updateMonster(dt) { if (!MON.active) { F.g.visible = false; return; } F.g.visible = true; const sees = monSees(); const dist = Math.hypot(P.x - MON.x, P.z - MON.z) + Math.abs(P.y - MON.y) * 3;
+  function updateMonster(dt) { if (!MON.active) { F.g.visible = false; S.near = Math.max(0, (S.near || 0) - dt); return; } F.g.visible = true; const sees = monSees(); const dist = Math.hypot(P.x - MON.x, P.z - MON.z) + Math.abs(P.y - MON.y) * 3;
     DIR.tension = clamp(DIR.tension + dt * (sees ? .25 : dist < 12 ? .05 : -.04), 0, 1); MON.cool = Math.max(0, MON.cool - dt);
     if (sees) { MON.seenT = S.t; if (MON.state !== 'chase') { MON.state = 'chase'; SND.growl(V(MON.x, MON.y + 2.5, MON.z)); S.fear = 1; banner('', ''); } MON.last = V(P.x, P.y, P.z); MON.lost = 0; }
     // Geräusche hören
@@ -224,10 +224,10 @@
     // Fangen
     if (!S.hidden && dist < 1.25 && Math.abs(P.y - MON.y) < 1.6) caught();
     // Angst & Herzschlag
-    S.fear = lerp(S.fear, clamp(1 - dist / 18, 0, 1) * (sees ? 1 : .6), Math.min(1, dt * 2)); S.heartT -= dt * (1 + S.fear * 3); if (S.heartT <= 0 && S.fear > .15) { S.heartT = 1; SND.heart(S.fear); } }
+    S.fear = lerp(S.fear, clamp(1 - dist / 18, 0, 1) * (sees ? 1 : .6), Math.min(1, dt * 2)); S.near = lerp(S.near || 0, clamp(1 - (dist - 2) / 22, 0, 1) * (Math.abs(MON.y - P.y) < 2 ? 1 : .45), Math.min(1, dt * 1.5)); S.heartT -= dt * (1 + S.fear * 3); if (S.heartT <= 0 && S.fear > .15) { S.heartT = 1; SND.heart(S.fear); } }
   // ================= Gefangen / Checkpoint =================
   function caught() { if (S.state !== 'play') return; S.state = 'caught'; SV.deaths++; save(); exitHide(); SND.scream(); SND.sting(); S.cine = { kind: 'caught', t: 0 }; $('caughtTxt').classList.add('hide'); try { document.exitPointerLock(); } catch (e) { /* egal */ } }
-  function respawn() { const p = SV.pos || START; P.x = p.x; P.y = p.y; P.z = p.z; P.yaw = p.yaw; P.pitch = 0; P.bat = Math.max(P.bat, .5); teleportFar(40); MON.state = 'roam'; DIR.lull = 35; MON.cool = 30; S.fear = 0; S.state = 'play'; S.cine = null; $('caughtTxt').classList.add('hide'); if (!isTouch) try { renderer.domElement.requestPointerLock(); } catch (e) { /* egal */ } }
+  function respawn() { const p = SV.pos || START; P.x = p.x; P.y = p.y; P.z = p.z; P.yaw = p.yaw; P.pitch = 0; P.bat = Math.max(P.bat, .5); teleportFar(40); MON.state = 'roam'; DIR.lull = 35; MON.cool = 30; S.fear = 0; S.near = 0; S.state = 'play'; S.cine = null; $('caughtTxt').classList.add('hide'); if (!isTouch) try { renderer.domElement.requestPointerLock(); } catch (e) { /* egal */ } }
   $('cRetry').onclick = respawn;
   // ================= Missionsereignisse =================
   function onMission(m) { if (m === 1) { MON.active = true; DIR.teaseT = 25; } if (m === 4) { /* Glasgang */ } if (m === 5) { MON.cool = 0; DIR.lull = 0; } if (m === 6) { DIR.lull = 0; } }
@@ -321,14 +321,14 @@
     // Silhouetten draußen bewegen sich / verschwinden, wenn man nicht hinsieht
     for (const s of B.silhouettes) { s.t += dt; const toCam = V(s.g.position.x - camera.position.x, 0, s.g.position.z - camera.position.z).normalize(); const fwd = V(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); const looking = toCam.dot(fwd) > .6; if (!looking && Math.random() < dt * .05) { s.g.visible = Math.random() < .7; s.g.position.set(s.home.x + R(-6, 6), 0, s.home.z + R(-6, 6)); } if (looking && s.g.visible && Math.random() < dt * .02) s.g.position.x += .3; }
     // Türen animieren
-    for (const D of B.doors) { D.ang = lerp(D.ang, D.target, Math.min(1, dt * 6)); D.piv.rotation.y = -D.ang; }
+    for (const D of B.doors) { D.ang = lerp(D.ang, D.target, Math.min(1, dt * 6)); D.piv.rotation.y = (D.sw || -1) * D.ang; }
     updateLamps(dt); for (let i = 0; i < 4; i++) outL[i].intensity = 1.6 * (Math.sin(S.t * 7 + i * 3) > .97 ? .2 : 1);
     if (windG) windG.gain.value = lerp(windG.gain.value, (S.state === 'play' || S.state === 'cine' ? (P.y < .5 && !inA(P.x, P.z) && !inB(P.x, P.z) ? .12 : .035) : .02), .03);
     if (AC && AC.listener) { const L = AC.listener, f = V(0, 0, -1).applyQuaternion(camera.quaternion); if (L.positionX) { L.positionX.value = camera.position.x; L.positionY.value = camera.position.y; L.positionZ.value = camera.position.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } else { L.setPosition(camera.position.x, camera.position.y, camera.position.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }
     if (S.state === 'title') { const a = S.t * .05; camera.position.set(28 + Math.sin(a) * 12, 2.6 + Math.sin(a * 1.3) * .5, 37 + Math.cos(a) * 3); camera.lookAt(28, 4, 16); flash.intensity = 0; beam.material.uniforms.k.value = 0; handFL.visible = false; for (const l of POOL) l.intensity = 0; }
     // Intro (und Trailer-Außenszenen) heller, im Spiel bleibt alles wie es ist
     { const lit = S.lit != null ? S.lit : (S.state === 'cine' && S.cine && S.cine.kind === 'intro' ? 1 : 0); renderer.toneMappingExposure = .9 + lit * .8; moon.intensity = .75 + lit * .9; hemi.intensity = .2 + lit * .5; scene.fog.density = .024 - lit * .011; }
-    if (grade) { grade.uniforms.time.value = S.t; grade.uniforms.fear.value = S.fear; grade.uniforms.hurt.value = S.hurt; S.hurt = Math.max(0, S.hurt - dt * .5); }
+    if (grade) { grade.uniforms.time.value = S.t; grade.uniforms.fear.value = S.fear; grade.uniforms.hurt.value = S.hurt; grade.uniforms.near.value = S.near || 0; S.hurt = Math.max(0, S.hurt - dt * .5); }
     composer.render(); }
   renderInv(); updateObj(); requestAnimationFrame(frame);
   if (DEBUG || window.__WGTR) window.WGD = { flash, beam, dust, handFL, moon, hemi, renderer, outL, POOL, SND, au, getAC: () => ({ AC, MV }), setDoor, S, SV, P, MON, B, F, N, scene, camera, startPlay, startIntro, give, applyQuality, monGo, caught, noise, checkMissions, useDoor, doInteract, nearestInteract, powerOn, roomBy };
