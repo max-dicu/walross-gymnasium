@@ -131,9 +131,9 @@
   function checkMissions() { const M = MIS[SV.m]; if (!M) return; if (M.steps.every((s) => s.done())) { SV.m++; save(); if (MIS[SV.m]) { banner(MIS[SV.m].n, curStep().t); SV.pos = { x: P.x, y: P.y, z: P.z, yaw: P.yaw }; onMission(SV.m); } } updateObj(); }
   function updateObj() { const M = MIS[SV.m]; const st = curStep(); $('obj').innerHTML = M ? `<b>${M.n}</b><br>➤ ${st ? st.t : ''}<br><small style="opacity:.8">🦷 Walross-Zähne ${SV.teeth.length}/${TEETH.length} · ${DF().n}</small>` : ''; }
   // ================= Türen =================
-  function setDoor(D, open) { D.target = open ? 1.55 : 0; D.coll.off = open; SV.doors[D.id] = open ? 'open' : 'closed'; SND.door(V(D.cx, D.y + 1, D.cz)); noise(V(D.cx, D.y, D.cz), 7); }
+  function setDoor(D, open) { D.target = open ? 1.55 : 0; if (open) D.coll.off = true; SV.doors[D.id] = open ? 'open' : 'closed'; SND.door(V(D.cx, D.y + 1, D.cz)); noise(V(D.cx, D.y, D.cz), 7); }
   function unlock(D, how) { D.state = 'closed'; SV.doors[D.id] = 'unlocked'; SND.lock(V(D.cx, D.y + 1, D.cz)); toast('🔓 ' + D.name + ' ist offen' + (how ? ' – ' + how : '')); setDoor(D, true); save(); }
-  for (const D of B.doors) { const st = SV.doors[D.id]; if (st === 'open' || st === 'unlocked') { D.state = 'closed'; if (st === 'open') { D.target = D.ang = 1.55; D.coll.off = true; D.piv.rotation.y = (D.sw || -1) * 1.55; } } }
+  for (const D of B.doors) { const st = SV.doors[D.id]; if (st === 'open' || st === 'unlocked') { D.state = 'closed'; if (st === 'open') { D.target = D.ang = 1.55; D.coll.off = true; if (D.coll2) D.coll2.off = false; D.piv.rotation.y = (D.sw || -1) * 1.55; } } }
   if (SV.flags.chain && B.chain) B.chain.visible = false;
   function useDoor(D) { if (D.state === 'locked') { const k = D.key;
       if (k === 'code') { openKeypad(D); return; } if (k === 'sicherung') { toast('🔌 Kein Strom – der Stromkasten daneben braucht eine Sicherung.', 3); return; } if (k === 'kombi') { openCombo(D); return; }
@@ -344,7 +344,15 @@
     // Silhouetten draußen bewegen sich / verschwinden, wenn man nicht hinsieht
     for (const s of B.silhouettes) { s.t += dt; const toCam = V(s.g.position.x - camera.position.x, 0, s.g.position.z - camera.position.z).normalize(); const fwd = V(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); const looking = toCam.dot(fwd) > .6; if (!looking && Math.random() < dt * .05) { s.g.visible = Math.random() < .7; s.g.position.set(s.home.x + R(-6, 6), 0, s.home.z + R(-6, 6)); } if (looking && s.g.visible && Math.random() < dt * .02) s.g.position.x += .3; }
     // Türen animieren
-    for (const D of B.doors) { D.ang = lerp(D.ang, D.target, Math.min(1, dt * 6)); D.piv.rotation.y = (D.sw || -1) * D.ang; }
+    for (const D of B.doors) {
+      const h = D.hole, pad = .32, inHole = h && Math.abs(P.y - D.y) < 1.5 && P.x > h.x0 - pad && P.x < h.x1 + pad && P.z > h.z0 - pad && P.z < h.z1 + pad;
+      // Tür geht zu, aber du stehst drin: sie bleibt an dir hängen statt dich einzuklemmen
+      const tgt = D.target === 0 && inHole ? Math.max(D.ang, .55) : D.target;
+      D.ang = lerp(D.ang, tgt, Math.min(1, dt * 6)); D.piv.rotation.y = (D.sw || -1) * D.ang;
+      // Kollision folgt dem echten Zustand: zu → Türblatt in der Öffnung, offen → Türblatt im Raum
+      D.coll.off = !(D.target === 0 && D.ang < .3 && !inHole);
+      if (D.coll2) D.coll2.off = !(D.target > 0 && D.ang > 1.2) || inHole;
+    }
     updateLamps(dt); for (let i = 0; i < 4; i++) outL[i].intensity = 1.6 * (Math.sin(S.t * 7 + i * 3) > .97 ? .2 : 1);
     if (windG) windG.gain.value = lerp(windG.gain.value, (S.state === 'play' || S.state === 'cine' ? (P.y < .5 && !inA(P.x, P.z) && !inB(P.x, P.z) ? .12 : .035) : .02), .03);
     if (AC && AC.listener) { const L = AC.listener, f = V(0, 0, -1).applyQuaternion(camera.quaternion); if (L.positionX) { L.positionX.value = camera.position.x; L.positionY.value = camera.position.y; L.positionZ.value = camera.position.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } else { L.setPosition(camera.position.x, camera.position.y, camera.position.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }

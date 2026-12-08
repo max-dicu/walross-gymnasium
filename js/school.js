@@ -59,7 +59,11 @@
     const D = { sw: o.swing || -1, axis, c, a, y, w, g, piv, ang: 0, target: 0, state: o.state || 'closed', key: o.key, name: o.sign || o.name || 'Tür', id: o.id, floor: Math.round(y / H), coll: null, wing: o.wing };
     D.cx = axis === 'x' ? a : c; D.cz = axis === 'x' ? c : a;
     D.coll = axis === 'x' ? col(a - w / 2, y, c - .08, a + w / 2, y + hh, c + .08, 'door') : col(c - .08, y, a - w / 2, c + .08, y + hh, a + w / 2, 'door'); D.coll.door = D;
-    B.doors.push(D); if (o.state === 'open') { D.target = D.ang = 1.5; piv.rotation.y = D.sw * 1.5; D.coll.off = true; } return D; }
+    // Kollision des offenen Türblatts (steht senkrecht zur Wand im Raum) – nur aktiv, wenn die Tür offen ist
+    { const hx = a - w / 2, s = D.sw; D.coll2 = axis === 'x' ? col(hx - .05, y, c, hx + .07, y + hh, c - s * w, 'door') : col(c, y, hx - .05, c + s * w, y + hh, hx + .07, 'door'); D.coll2.door = D; D.coll2.off = true; }
+    // Türöffnung (zum Prüfen, ob jemand drinsteht, bevor sie zugeht)
+    D.hole = axis === 'x' ? { x0: a - w / 2, z0: c - .45, x1: a + w / 2, z1: c + .45 } : { x0: c - .45, z0: a - w / 2, x1: c + .45, z1: a + w / 2 };
+    B.doors.push(D); if (o.state === 'open') { D.target = D.ang = 1.5; piv.rotation.y = D.sw * 1.5; D.coll.off = true; D.coll2.off = false; } return D; }
   WG.doorAt = doorAt;
   // Neonröhre (an/aus/flackern) – Lichtquellen werden dynamisch den nächsten Lampen zugewiesen
   function lamp(x, y, z, o) { const g = box(1.3, .06, .2, o && o.off ? 'lampeAus' : 'lampe', x, y - .05, z, { noShadow: true }); box(1.4, .04, .26, 'metall', x, y - .015, z, { noShadow: true }); const L = { x, y: y - .25, z, mesh: g, on: !(o && o.off), flick: o && o.flick ? Math.random() * 10 : 0, power: o && o.power !== undefined ? o.power : 'main', emerg: o && o.emerg }; B.lamps.push(L); return L; }
